@@ -1,144 +1,172 @@
-# Django vs FastAPI 效能比較專案
+# Django vs FastAPI 異步性能比較
 
-這個專案比較 Django 和 FastAPI 在處理異步 I/O 任務時的效能差異。
+比較 Django 5.x 和 FastAPI 在處理異步 I/O 任務時的效能表現。
 
-## 專案結構
+## 🚀 快速開始
 
-```
-.
-├── fastapi_app.py          # FastAPI 應用程式
-├── djtest/                 # Django 專案
-│   ├── manage.py          # Django 管理腳本
-│   ├── core/              # Django 核心應用
-│   │   ├── views.py       # 視圖函數
-│   │   └── ...
-│   └── djtest/            # Django 設定
-│       ├── settings.py    # 專案設定
-│       ├── urls.py        # URL 路由
-│       ├── asgi.py        # ASGI 設定
-│       └── ...
-└── README.md              # 專案說明文件
+### 一鍵比較測試（推薦）
+```bash
+./run_endpoint_test.sh [端點] [請求數] [並發數]
+./run_endpoint_test.sh -h    # 顯示幫助
 ```
 
-## 功能說明
+例如：
+```bash
+./run_endpoint_test.sh io-task 100 50    # 比較 io-task 端點
+./run_endpoint_test.sh all 200 100       # 比較所有端點
+```
 
-兩個應用程式都實現了相同的 `/io-task` 端點：
-- 模擬 I/O 操作（1秒延遲）
-- 返回 JSON 回應 `{"msg": "done"}`
+### 安裝依賴
+```bash
+pip install -r requirements.txt
+```
 
-### FastAPI 實現
-- 使用 `async/await` 語法
-- 原生支援異步處理
-- 更輕量的框架
+#### 如果有uv (建議)
+```bash
+uv pip install -r requirements.txt
+```
 
-### Django 實現
-- 使用 Django 5.2 的異步視圖
-- 透過 ASGI 支援異步操作
-- 功能完整的 Web 框架
+## 📍 支援的端點
 
-## 環境需求
+- `io-task` - 基本 I/O 任務比較（1秒延遲）
+- `io-gather` - gather 優化比較（並行處理100個0.01秒任務）
+- `heavy-io` - 重負載 I/O 比較（5秒延遲）
+- `heavy-gather` - 重負載 gather 比較（並行處理500個0.01秒任務）
+- `all` - 所有端點比較（預設）
+
+## 🔧 特色功能
+
+- 📊 **並排比較**：同時測試 Django 和 FastAPI，直接比較結果
+- 🎯 **多端點支援**：測試不同類型的異步任務
+- 🛠️ **一鍵執行**：自動啟動服務、執行測試、清理環境
+- 📈 **詳細分析**：提供完整的性能指標和勝者判定
+- ✅ **自動清理**：測試完成後自動停止所有服務
+
+## 📁 專案結構
+
+```
+django_VS_fastapi_uvicorn_async/
+├── fastapi_app.py              # FastAPI 應用
+├── djtest/                     # Django 專案
+├── benchmarks/                 # 效能測試工具
+│   ├── endpoint_benchmark.py   # 端點比較測試 (主要工具)
+│   └── concurrent_benchmark.py # 並發測試 (備用)
+├── tests/                      # 單元測試
+├── run_endpoint_test.sh        # 一鍵比較測試腳本 (推薦)
+├── deprecated/                 # 棄用的腳本
+│   └── servers.sh              # 舊版服務器管理工具
+├── logs/                       # 服務器日誌
+├── requirements.txt            # Python 依賴項
+├── endpoint_benchmark_results.json # 測試結果
+└── README.md                   # 說明文件
+```
+
+## 🔧 測試工具
+
+### 1. 端點比較測試（推薦）
+```bash
+./run_endpoint_test.sh [端點] [請求數] [並發數]
+```
+**特點**：
+- ✅ 自動啟動/停止服務
+- ✅ 真正的並發測試
+- ✅ 並發驗證和詳細分析
+- ✅ 自動清理環境
+
+### 2. 手動並發測試（備用）
+```bash
+# 需要手動啟動服務
+python benchmarks/concurrent_benchmark.py [請求數] [並發數]
+```
+
+## 📊 測試結果示例
+
+### IO-TASK 端點 (100 請求, 50 並發)
+| 指標 | Django | FastAPI | 差異 |
+|-----|--------|---------|------|
+| 平均響應時間 | 1171.1ms | 1005.5ms | -14.1% |
+| 請求/秒 (RPS) | 42.5 | 49.6 | +16.6% |
+| 成功率 | 100.0% | 100.0% | +0.0% |
+| **勝者** | | **FastAPI** | **+16.6%** |
+
+### IO-GATHER 端點 (100 請求, 50 並發)
+| 指標 | Django | FastAPI | 差異 |
+|-----|--------|---------|------|
+| 平均響應時間 | 228.5ms | 57.7ms | -74.8% |
+| 請求/秒 (RPS) | 213.7 | 800.3 | +274.5% |
+| 成功率 | 100.0% | 100.0% | +0.0% |
+| **勝者** | | **FastAPI** | **+274.5%** |
+
+## 🎯 主要發現
+
+1. **FastAPI 在異步 I/O 場景中表現更優**
+   - 基本 I/O 任務：+16.6% 性能提升
+   - gather 優化任務：+274.5% 性能提升
+
+2. **`asyncio.gather` 優化效果顯著**
+   - 特別是在 FastAPI 中表現突出
+   - Django 5.x 也有改進，但仍有優化空間
+
+3. **實際應用建議**
+   - I/O 密集型 API：推薦 FastAPI
+   - 複雜業務邏輯：Django 生態更豐富
+   - 團隊熟悉度：重要考量因素
+
+## 🛠️ 環境需求
 
 - Python 3.8+
 - Django 5.2+
-- FastAPI
-- Uvicorn (ASGI 伺服器)
+- FastAPI + Uvicorn
+- aiohttp, httpx, requests (測試用)
 
-## 安裝與設定
-
-1. 安裝相依套件：
-```bash
-pip install django fastapi uvicorn
-```
-
-2. 設定 Django 資料庫（如需要）：
-```bash
-cd djtest
-python manage.py migrate
-```
-
-## 執行應用程式
-
-### 啟動 FastAPI 應用
-```bash
-uvicorn fastapi_app:app --workers 1 --port 8011
-```
-
-### 啟動 Django 應用
-```bash
-uvicorn djtest.asgi:application --reload --port 8010
-```
-
-## 效能測試
-
-使用 `hey` 工具進行負載測試：
-
-### 測試 FastAPI
-```bash
-hey -n 100 -c 100 http://127.0.0.1:8011/io-task
-```
-
-### 測試 Django
-```bash
-hey -n 100 -c 100 http://127.0.0.1:8010/io-task
-```
-
-### 測試參數說明
-- `-n 100`: 總共發送 100 個請求
-- `-c 100`: 並發 100 個連線
-
-### 測試結果
-i9-10900KF Ubuntu 24.04
-
-| 框架          | 總耗時   | 平均延遲  | Requests/sec | 最快     | 最慢     |
-| ----------- | ----- | ----- | ------------ | ------ | ------ |
-| **FastAPI** | 1.02s | 1.01s | **97.7**     | 1.006s | 1.022s |
-| **Django**  | 1.51s | 1.49s | **66.1**     | 1.463s | 1.510s |
-
-
-## API 端點
+## 🔧 API 端點詳情
 
 ### GET /io-task
-模擬 I/O 密集型任務
+模擬 I/O 密集型任務（1秒延遲）
+```json
+{"msg": "done"}
+```
 
-**回應格式：**
+### GET /io-task-gather
+使用 `asyncio.gather` 並行執行多個任務
 ```json
 {
-  "msg": "done"
+  "msg": "done",
+  "tasks_completed": 100,
+  "total_work_time": "1.0s equivalent"
 }
 ```
 
-## 效能比較重點
+### GET /heavy-io
+模擬重負載 I/O 任務（5秒延遲）
+```json
+{"msg": "heavy task done", "duration": "5s"}
+```
 
-這個專案主要用於比較：
-1. **異步處理能力**：兩個框架處理並發請求的效率
-2. **記憶體使用**：在高並發情況下的資源消耗
-3. **回應時間**：平均回應時間和延遲分佈
-4. **吞吐量**：每秒處理的請求數量
+### GET /heavy-io-gather
+重負載任務的 gather 優化版本
+```json
+{
+  "msg": "heavy gather done",
+  "tasks_completed": 500,
+  "total_work_time": "5.0s equivalent"
+}
+```
 
-## 預期結果
+## 📈 使用建議
 
-- **FastAPI** 通常在高並發 I/O 任務中表現更佳
-- **Django** 提供更完整的 Web 框架功能，但可能在純效能上略遜一籌
+1. **快速比較**：`./run_endpoint_test.sh io-task 100 50`
+2. **全面測試**：`./run_endpoint_test.sh all 200 100`
+3. **自定義測試**：指定特定端點和參數
+4. **查看幫助**：`./run_endpoint_test.sh -h`
 
-## 注意事項
+## 🗂️ 輸出說明
 
-- 確保測試環境一致性
-- 考慮不同的並發級別進行測試
-- 監控系統資源使用情況
-- 這是一個簡化的比較，實際應用場景可能有所不同
+測試完成後會產生：
+- 終端即時顯示比較結果
+- `endpoint_benchmark_results.json` - 詳細測試數據
+- `logs/` 目錄 - 服務器運行日誌
 
-## 開發說明
+---
 
-### Django 設定
-- 使用 Django 5.2
-- 啟用 DEBUG 模式（僅供開發使用）
-- 配置 ASGI 支援異步視圖
-
-### FastAPI 設定
-- 最小化配置
-- 使用單一 worker 進行公平比較
-- 原生異步支援
-
-## 授權
-
-此專案僅供學習和效能比較使用。
+**結論**：FastAPI 在異步 I/O 性能上有明顯優勢，特別是在使用 `asyncio.gather` 優化的場景中。選擇框架時應綜合考慮性能、生態系統和團隊熟悉度。

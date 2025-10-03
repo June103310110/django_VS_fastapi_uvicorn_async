@@ -1,0 +1,29 @@
+{
+  "timestamp": "2025-10-03 14:40:57",
+  "test_type": "endpoint_benchmark",
+  "results": [
+    {
+      "endpoint": "django-io",
+      "url": "http://127.0.0.1:8010/io-task",
+      "total_requests": 50,
+      "successful_requests": 50,
+      "failed_requests": 0,
+      "concurrency": 25,
+      "total_time": 2.1964,
+      "success_rate": 100.0,
+      "requests_per_second": 22.76,
+      "avg_response_time": 1.0955,
+      "min_response_time": 1.0902,
+      "max_response_time": 1.1017,
+      "p50_response_time": 1.0954,
+      "p95_response_time": 1.1008,
+      "p99_response_time": 1.1017,
+      "response_time_std": 0.0029
+    }
+  ],
+  "summary": {
+    "total_endpoints_tested": 1,
+    "best_rps": "django-io",
+    "best_latency": "django-io"
+  }
+}

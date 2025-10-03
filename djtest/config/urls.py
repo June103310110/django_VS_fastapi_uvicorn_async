@@ -14,13 +14,14 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
 from django.urls import path
-from core.views import io_task
+from core.views import io_task, io_task_gather, heavy_io_task, heavy_io_gather
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
     path("io-task/", io_task),
+    path("io-task-gather/", io_task_gather),
+    path("heavy-io/", heavy_io_task),
+    path("heavy-io-gather/", heavy_io_gather),
 ]
 
 # uvicorn djtest.asgi:application --reload --port 8010
